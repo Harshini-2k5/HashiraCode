@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>General Polynomial Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #007bff;
+        }
+        .polynomial-display {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            margin: 15px 0;
+        }
+        .evaluation-result {
+            font-size: 20px;
+            color: #28a745;
+            text-align: center;
+            font-weight: bold;
+        }
+        .step {
+            margin: 15px 0;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+        }
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .mode-selector button {
+            flex: 1;
+            padding: 10px;
+            background-color: #6c757d;
+        }
+        .mode-selector button.active {
+            background-color: #007bff;
+        }
+        .mode-content {
+            display: none;
+        }
+        .mode-content.active {
+            display: block;
+        }
+        .coefficient-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .coefficient-input {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .coefficient-input label {
+            margin: 0;
+            font-size: 14px;
+        }
+        .coefficient-input input {
+            width: 80px;
+            padding: 5px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>General Polynomial Calculator</h1>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="switchMode('roots')">From Roots</button>
+            <button class="mode-btn" onclick="switchMode('coefficients')">From Coefficients</button>
+            <button class="mode-btn" onclick="switchMode('points')">From Points</button>
+        </div>
+
+        <div id="roots-mode" class="mode-content active">
+            <h3>Construct Polynomial from Roots</h3>
+            <div class="input-group">
+                <label for="rootsInput">Enter roots (comma-separated):</label>
+                <input type="text" id="rootsInput" placeholder="e.g., 2, -3, 1.5">
+            </div>
+            <button onclick="constructFromRoots()">Construct Polynomial</button>
+        </div>
+
+        <div id="coefficients-mode" class="mode-content">
+            <h3>Enter Polynomial Coefficients</h3>
+            <div class="input-group">
+                <label for="degreeSelect">Select degree:</label>
+                <select id="degreeSelect" onchange="updateCoefficientInputs()">
+                    <option value="1">Linear (degree 1)</option>
+                    <option value="2">Quadratic (degree 2)</option>
+                    <option value="3">Cubic (degree 3)</option>
+                    <option value="4">Quartic (degree 4)</option>
+                    <option value="5">Quintic (degree 5)</option>
+                </select>
+            </div>
+            <div id="coefficientInputs" class="coefficient-inputs">
+            </div>
+            <button onclick="constructFromCoefficients()">Use Coefficients</button>
+        </div>
+        <div id="points-mode" class="mode-content">
+            <h3>Construct Polynomial from Points</h3>
+            <div class="input-group">
+                <label for="pointsInput">Enter points (x,y pairs, comma-separated):</label>
+                <input type="text" id="pointsInput" placeholder="e.g., 1,2, 2,3, 3,5">
+            </div>
+            <button onclick="constructFromPoints()">Construct Polynomial</button>
+        </div>
+
+        <div id="constructionResult" class="result" style="display: none;">
+            <h3>Polynomial:</h3>
+            <div class="polynomial-display" id="polynomialDisplay"></div>
+            <div id="constructionSteps"></div>
+        </div>
+
+        <div id="evaluationSection" style="display: none;">
+            <h3>Evaluate Polynomial</h3>
+            <div class="input-group">
+                <label for="xValue">Enter value of x:</label>
+                <input type="number" id="xValue" step="any" placeholder="e.g., 5">
+            </div>
+            <button onclick="evaluatePolynomial()">Evaluate f(x)</button>
+            <div id="evaluationResult" class="result" style="display: none;">
+                <div class="evaluation-result" id="evaluationDisplay"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPolynomial = null;
+        let currentMode = 'roots';
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.mode-content').forEach(content => content.classList.remove('active'));
+            
+            document.querySelector(`.mode-btn:nth-child(${mode === 'roots' ? 1 : mode === 'coefficients' ? 2 : 3})`).classList.add('active');
+            document.getElementById(`${mode}-mode`).classList.add('active');
+        }
+
+        function updateCoefficientInputs() {
+            const degree = parseInt(document.getElementById('degreeSelect').value);
+            const container = document.getElementById('coefficientInputs');
+            container.innerHTML = '';
+            
+            for (let i = degree; i >= 0; i--) {
+                const div = document.createElement('div');
+                div.className = 'coefficient-input';
+                div.innerHTML = `
+                    <label>x<sup>${i}</sup>:</label>
+                    <input type="number" id="coeff-${i}" step="any" value="${i === degree ? 1 : 0}">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function constructFromRoots() {
+            const rootsText = document.getElementById('rootsInput').value;
+            const roots = rootsText.split(',').map(r => parseFloat(r.trim())).filter(r => !isNaN(r));
+            
+            if (roots.length === 0) {
+                alert("Please enter at least one valid root!");
+                return;
+            }
+
+            let coefficients = [1]; 
+            
+            for (const root of roots) {
+    
+                const newCoefficients = new Array(coefficients.length + 1).fill(0);
+                for (let i = 0; i < coefficients.length; i++) {
+                    newCoefficients[i] += coefficients[i] * (-root);
+                    newCoefficients[i + 1] += coefficients[i];
+                }
+                coefficients = newCoefficients;
+            }
+
+            currentPolynomial = coefficients;
+            displayPolynomial(coefficients, `Constructed from roots: ${roots.join(', ')}`);
+        }
+
+        function constructFromCoefficients() {
+            const degree = parseInt(document.getElementById('degreeSelect').value);
+            const coefficients = [];
+            
+            for (let i = degree; i >= 0; i--) {
+                const value = parseFloat(document.getElementById(`coeff-${i}`).value) || 0;
+                coefficients.unshift(value);
+            }
+            
+            currentPolynomial = coefficients;
+            displayPolynomial(coefficients, "Entered coefficients");
+        }
+
+        function constructFromPoints() {
+            const pointsText = document.getElementById('pointsInput').value;
+            const pairs = pointsText.split(',').map(p => parseFloat(p.trim()));
+            
+            if (pairs.length < 4 || pairs.length % 2 !== 0) {
+                alert("Please enter at least 2 points as x,y pairs!");
+                return;
+            }
+
+            const points = [];
+            for (let i = 0; i < pairs.length; i += 2) {
+                points.push([pairs[i], pairs[i + 1]]);
+            }
+
+            const coefficients = lagrangeInterpolation(points);
+            currentPolynomial = coefficients;
+            displayPolynomial(coefficients, `Interpolated from points: ${points.map(p => `(${p[0]}, ${p[1]})`).join(', ')}`);
+        }
+
+        function lagrangeInterpolation(points) {
+            const n = points.length;
+            let result = new Array(n).fill(0);
+
+            for (let i = 0; i < n; i++) {
+                let term = [1]; 
+                for (let j = 0; j < n; j++) {
+                    if (i !== j) {
+                        const newTerm = new Array(term.length + 1).fill(0);
+                        const denom = points[i][0] - points[j][0];
+                        for (let k = 0; k < term.length; k++) {
+                            newTerm[k] += term[k] * (-points[j][0]) / denom;
+                            newTerm[k + 1] += term[k] / denom;
+                        }
+                        term = newTerm;
+                    }
+                }
+
+                for (let k = 0; k < term.length; k++) {
+                    term[k] *= points[i][1];
+                }
+
+                for (let k = 0; k < term.length; k++) {
+                    if (k < result.length) {
+                        result[k] += term[k];
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        function displayPolynomial(coefficients, source) {
+            let polynomialStr = "f(x) = ";
+            let firstTerm = true;
+            
+            for (let i = coefficients.length - 1; i >= 0; i--) {
+                const coeff = coefficients[i];
+                if (Math.abs(coeff) < 1e-10) continue;
+                
+                if (!firstTerm && coeff > 0) polynomialStr += " + ";
+                if (coeff < 0) polynomialStr += " - ";
+                
+                const absCoeff = Math.abs(coeff);
+                if (i === 0) {
+                    polynomialStr += absCoeff.toFixed(3);
+                } else if (i === 1) {
+                    if (absCoeff !== 1) polynomialStr += absCoeff.toFixed(3);
+                    polynomialStr += "x";
+                } else {
+                    if (absCoeff !== 1) polynomialStr += absCoeff.toFixed(3);
+                    polynomialStr += `x^${i}`;
+                }
+                
+                firstTerm = false;
+            }
+
+            document.getElementById('polynomialDisplay').innerHTML = polynomialStr;
+            document.getElementById('constructionResult').style.display = 'block';
+            document.getElementById('evaluationSection').style.display = 'block';
+        }
+
+        function evaluatePolynomial() {
+            const x = parseFloat(document.getElementById('xValue').value);
+            
+            if (isNaN(x)) {
+                alert("Please enter a valid number for x!");
+                return;
+            }
+
+            if (!currentPolynomial) {
+                alert("Please construct a polynomial first!");
+                return;
+            }
+
+            let result = 0;
+            for (let i = 0; i < currentPolynomial.length; i++) {
+                result += currentPolynomial[i] * Math.pow(x, i);
+            }
+
+            document.getElementById('evaluationDisplay').innerHTML = `f(${x}) = ${result.toFixed(4)}`;
+            document.getElementById('evaluationResult').style.display = 'block';
+        }
+        updateCoefficientInputs();
+    </script>
+</body>
+</html>
